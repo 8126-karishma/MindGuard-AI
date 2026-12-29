@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment / secrets
+.env
+
+# Runtime/session files
+flask_session/
+*.log
+
+# User-generated files
+uploads/*
+static/uploads/*
+static/reports/*
+
+firebase-service-account.json
+.env

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="AI-Powered Student Mental Health Monitoring System"/>
+  <title>{% block title %}MindGuard{% endblock %} | AI Mental Health System</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Custom CSS -->
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+{% if current_user %}
+<!-- ══════════════════════════════════════════════════════════ SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <i class="bi bi-heart-pulse-fill"></i>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">MindGuard</span>
+      <span class="brand-sub">Mental Health AI</span>
+    </div>
+    <button class="sidebar-close d-lg-none" id="sidebarClose">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">{{ current_user.full_name[0].upper() }}</div>
+    <div class="user-info">
+      <span class="user-name">{{ current_user.full_name.split()[0] }}</span>
+      <span class="user-role badge">
+        {% if current_user.role == 'admin' %}<i class="bi bi-shield-fill me-1"></i>Admin
+        {% elif current_user.role == 'teacher' %}<i class="bi bi-mortarboard-fill me-1"></i>Teacher
+        {% else %}<i class="bi bi-person-fill me-1"></i>Student
+        {% endif %}
+      </span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+    </a>
+
+    {% if current_user.role == 'student' %}
+    <div class="nav-section-label">Analysis</div>
+    <a href="{{ url_for('text_analysis') }}" class="nav-item {% if request.endpoint == 'text_analysis' %}active{% endif %}">
+      <i class="bi bi-chat-text-fill"></i><span>Text Emotion</span>
+    </a>
+    <a href="{{ url_for('speech_analysis') }}" class="nav-item {% if request.endpoint == 'speech_analysis' %}active{% endif %}">
+      <i class="bi bi-mic-fill"></i><span>Speech Emotion</span>
+    </a>
+    <a href="{{ url_for('behavior_analysis') }}" class="nav-item {% if request.endpoint == 'behavior_analysis' %}active{% endif %}">
+      <i class="bi bi-activity"></i><span>Behavior Analysis</span>
+    </a>
+    <a href="{{ url_for('multimodal') }}" class="nav-item {% if request.endpoint == 'multimodal' %}active{% endif %}">
+      <i class="bi bi-cpu-fill"></i><span>Multi-Modal AI</span>
+      <span class="nav-badge">AI</span>
+    </a>
+
+    <a href="{{ url_for('counselor') }}" class="nav-item {% if request.endpoint == 'counselor' %}active{% endif %}">
+      <i class="bi bi-chat-heart-fill"></i><span>AI Counselor</span>
+      <span class="nav-badge">AI</span>
+    </a>
+    {% endif %}
+
+    {% if current_user.role in ('admin', 'teacher') %}
+    <div class="nav-section-label">Management</div>
+    <a href="{{ url_for('student_list') }}" class="nav-item {% if request.endpoint in ('student_list','student_detail') %}active{% endif %}">
+      <i class="bi bi-people-fill"></i><span>Students</span>
+    </a>
+    <a href="{{ url_for('alerts_page') }}" class="nav-item {% if request.endpoint == 'alerts_page' %}active{% endif %}">
+      <i class="bi bi-bell-fill"></i><span>Alerts</span>
+      {% if unread_alerts > 0 %}
+      <span class="nav-badge danger">{{ unread_alerts }}</span>
+      {% endif %}
+    </a>
+    {% endif %}
+
+    <div class="nav-section-label">Reports</div>
+    <a href="{{ url_for('reports') }}" class="nav-item {% if request.endpoint == 'reports' %}active{% endif %}">
+      <i class="bi bi-file-earmark-bar-graph-fill"></i><span>Reports</span>
+    </a>
+
+    <div class="nav-section-label">Account</div>
+    <a href="{{ url_for('profile') }}" class="nav-item {% if request.endpoint == 'profile' %}active{% endif %}">
+      <i class="bi bi-person-circle"></i><span>My Profile</span>
+    </a>
+    <a href="{{ url_for('logout') }}" class="nav-item logout-item">
+      <i class="bi bi-box-arrow-right"></i><span>Logout</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="theme-toggle" id="themeToggle" title="Toggle dark mode">
+      <i class="bi bi-moon-fill" id="themeIcon"></i>
+    </button>
+    <span class="sidebar-ver">v2.0.0 &nbsp;|&nbsp; BCA Project</span>
+  </div>
+</aside>
+
+<!-- Sidebar overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- ══════════════════════════════════════════════════════════ MAIN -->
+<div class="main-wrapper" id="mainWrapper">
+
+  <!-- TOP NAV -->
+  <header class="topnav">
+    <div class="topnav-left">
+      <button class="sidebar-toggle" id="sidebarToggle">
+        <i class="bi bi-list"></i>
+      </button>
+      <nav aria-label="breadcrumb" class="d-none d-md-block">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Home</a></li>
+          {% block breadcrumb %}{% endblock %}
+        </ol>
+      </nav>
+    </div>
+    <div class="topnav-right">
+      {% if current_user.role in ('admin','teacher') and unread_alerts > 0 %}
+      <a href="{{ url_for('alerts_page') }}" class="topnav-icon-btn" title="Alerts">
+        <i class="bi bi-bell-fill"></i>
+        <span class="badge-dot">{{ unread_alerts }}</span>
+      </a>
+      {% endif %}
+      <a href="{{ url_for('profile') }}" class="topnav-user">
+        <div class="topnav-avatar">{{ current_user.full_name[0].upper() }}</div>
+        <span class="d-none d-sm-inline">{{ current_user.full_name.split()[0] }}</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- PAGE CONTENT -->
+  <main class="page-content">
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container">
+      {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show flash-alert" role="alert">
+        <i class="bi bi-{% if cat == 'success' %}check-circle-fill{% elif cat == 'danger' %}exclamation-triangle-fill{% elif cat == 'warning' %}exclamation-circle-fill{% else %}info-circle-fill{% endif %} me-2"></i>
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% else %}
+<!-- ══════════════════════════════════ PUBLIC PAGES (no sidebar) -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container-public">
+  {% for cat, msg in messages %}
+  <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+    <i class="bi bi-info-circle-fill me-2"></i>{{ msg }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+{% block public_content %}{% endblock %}
+{% endif %}
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Custom JS -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

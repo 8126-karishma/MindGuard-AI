@@ -1,0 +1,405 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Register | MindGuard
+{% endblock %}
+
+{% block public_content %}
+
+<div class="public-page">
+
+    <div class="public-card" style="max-width: 560px;">
+
+        <!-- Header -->
+        <div class="text-center mb-4">
+
+            <div class="brand-icon mx-auto mb-3">
+                <i class="bi bi-heart-pulse-fill text-white"></i>
+            </div>
+
+            <h2 class="fw-bold">
+                Create Student Account
+            </h2>
+
+            <p class="text-muted">
+                Register to use MindGuard
+            </p>
+
+        </div>
+
+        <!-- Registration Form -->
+        <form
+            method="POST"
+            action="{{ url_for('register') }}"
+            autocomplete="off"
+        >
+
+            <!-- Full Name -->
+            <div class="mb-3">
+
+                <label for="name" class="form-label">
+                    Full Name
+                </label>
+
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    class="form-control"
+                    placeholder="Enter your full name"
+                    value="{{ form_data.get('name', '') if form_data else '' }}"
+                    autocomplete="off"
+                    required
+                >
+
+            </div>
+
+            <!-- Email + Student ID -->
+            <div class="row g-3">
+
+                <div class="col-md-6">
+
+                    <label for="email" class="form-label">
+                        Email Address
+                    </label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="student@gmail.com"
+                        value="{{ form_data.get('email', '') if form_data else '' }}"
+                        autocomplete="off"
+                        required
+                    >
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label for="student_id" class="form-label">
+                        Student ID
+                    </label>
+
+                    <input
+                        type="text"
+                        id="student_id"
+                        name="student_id"
+                        class="form-control"
+                        placeholder="Enter Student ID"
+                        value="{{ form_data.get('student_id', '') if form_data else '' }}"
+                        autocomplete="off"
+                        required
+                    >
+
+                </div>
+
+            </div>
+
+            <!-- Education Level -->
+            <div class="mb-3 mt-3">
+
+                <label for="education_level" class="form-label">
+                    Education Level
+                </label>
+
+                <select
+                    id="education_level"
+                    name="education_level"
+                    class="form-select"
+                    required
+                >
+
+                    <option value="">Select Education Level</option>
+
+                    <option value="Playgroup"
+                        {% if form_data and form_data.get('education_level') == 'Playgroup' %}selected{% endif %}>
+                        Playgroup
+                    </option>
+
+                    <option value="Nursery"
+                        {% if form_data and form_data.get('education_level') == 'Nursery' %}selected{% endif %}>
+                        Nursery
+                    </option>
+
+                    <option value="LKG"
+                        {% if form_data and form_data.get('education_level') == 'LKG' %}selected{% endif %}>
+                        LKG
+                    </option>
+
+                    <option value="UKG"
+                        {% if form_data and form_data.get('education_level') == 'UKG' %}selected{% endif %}>
+                        UKG
+                    </option>
+
+                    {% for i in range(1, 13) %}
+
+                    <option
+                        value="Class {{ i }}"
+                        {% if form_data and form_data.get('education_level') == 'Class ' ~ i|string %}selected{% endif %}
+                    >
+                        Class {{ i }}
+                    </option>
+
+                    {% endfor %}
+
+                    {% for level in ['Diploma', 'Undergraduate', 'Postgraduate', 'PhD', 'Other'] %}
+
+                    <option
+                        value="{{ level }}"
+                        {% if form_data and form_data.get('education_level') == level %}selected{% endif %}
+                    >
+                        {{ level }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <!-- Stream / Specialization and Academic Year -->
+            <div class="row g-3 mt-1">
+
+                <div
+                    class="col-md-6"
+                    id="stream_group"
+                    style="display:none;"
+                >
+
+                    <label for="department" class="form-label">
+                        Stream / Specialization
+                    </label>
+
+                    <input
+                        type="text"
+                        id="department"
+                        name="department"
+                        class="form-control"
+                        placeholder="e.g. Science, Commerce, BCA"
+                        value="{{ form_data.get('department', '') if form_data else '' }}"
+                        autocomplete="off"
+                    >
+
+                </div>
+
+                <div
+                    class="col-md-6"
+                    id="year_group"
+                    style="display:none;"
+                >
+
+                    <label for="year" class="form-label">
+                        Academic Year
+                    </label>
+
+                    <select
+                        id="year"
+                        name="year"
+                        class="form-select"
+                    >
+
+                        <option value="">Select Year</option>
+
+                        {% for i in range(1, 7) %}
+
+                        <option
+                            value="{{ i }}"
+                            {% if form_data and form_data.get('year')|string == i|string %}selected{% endif %}
+                        >
+                            {{ i }}{% if i == 1 %}st{% elif i == 2 %}nd{% elif i == 3 %}rd{% else %}th{% endif %} Year
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <!-- Mobile Number -->
+            <div class="mb-3 mt-3">
+
+                <label for="phone" class="form-label">
+                    Mobile Number
+                </label>
+
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    class="form-control"
+                    placeholder="+919876543210"
+                    value="{{ form_data.get('phone', '') if form_data else '' }}"
+                    autocomplete="off"
+                >
+
+                <div class="form-text">
+                    Optional contact number. OTP will be sent to your email.
+                </div>
+
+            </div>
+
+            <!-- Email OTP Only -->
+            <div class="mb-3">
+
+                <label class="form-label d-block">
+                    OTP Verification
+                </label>
+
+                <div class="form-text">
+                    An OTP will be sent to your registered email address.
+                </div>
+
+                <input
+                    type="hidden"
+                    name="otp_method"
+                    value="email"
+                >
+
+            </div>
+
+            <!-- Password + Confirm Password -->
+            <div class="row g-3">
+
+                <div class="col-md-6">
+
+                    <label for="password" class="form-label">
+                        Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Minimum 6 characters"
+                        minlength="6"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+                <div class="col-md-6">
+
+                    <label for="confirm_password" class="form-label">
+                        Confirm Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        class="form-control"
+                        placeholder="Confirm password"
+                        minlength="6"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+            </div>
+
+            <!-- Register Button -->
+            <button
+                type="submit"
+                class="btn btn-primary w-100 mt-4"
+            >
+
+                <i class="bi bi-person-plus me-2"></i>
+
+                Register & Send OTP
+
+            </button>
+
+        </form>
+
+        <!-- Login Link -->
+        <hr>
+
+        <p class="text-center mb-0">
+
+            Already have an account?
+
+            <a
+                href="{{ url_for('login') }}"
+                class="text-primary text-decoration-none"
+            >
+                Login
+            </a>
+
+        </p>
+
+    </div>
+
+</div>
+
+<!-- Education Field Visibility -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const level = document.getElementById("education_level");
+    const streamGroup = document.getElementById("stream_group");
+    const yearGroup = document.getElementById("year_group");
+
+    const department = document.getElementById("department");
+    const year = document.getElementById("year");
+
+    function updateEducationFields() {
+
+        const value = level.value;
+
+        const school =
+            ["Playgroup", "Nursery", "LKG", "UKG"].includes(value)
+            || /^Class ([1-9]|1[0-2])$/.test(value);
+
+        const class11or12 =
+            value === "Class 11" || value === "Class 12";
+
+        const higher = [
+            "Diploma",
+            "Undergraduate",
+            "Postgraduate",
+            "PhD",
+            "Other"
+        ].includes(value);
+
+        // Show stream for Class 11-12 and higher education.
+        streamGroup.style.display =
+            (class11or12 || higher) ? "" : "none";
+
+        // Show academic year only for higher education.
+        yearGroup.style.display =
+            higher ? "" : "none";
+
+        department.required =
+            class11or12 || higher;
+
+        year.required =
+            higher;
+
+        // Clear hidden fields.
+        if (school) {
+            department.value = "";
+            year.value = "";
+        }
+
+        if (class11or12) {
+            year.value = "";
+        }
+
+    }
+
+    level.addEventListener("change", updateEducationFields);
+
+    updateEducationFields();
+
+});
+</script>
+
+{% endblock %}

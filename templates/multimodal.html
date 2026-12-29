@@ -1,0 +1,680 @@
+
+{% extends "base.html" %}
+
+{% block title %}Multi-Modal AI{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Multi-Modal AI</li>
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">
+    <i class="bi bi-diagram-3 me-2"></i>
+    Multi-Modal AI Fusion
+</h1>
+
+<p class="page-subtitle">
+    Combine Text, Speech and Behavior Analysis into one AI prediction.
+</p>
+
+<div class="row g-4">
+
+    <!-- LEFT SIDE -->
+    <div class="col-lg-7">
+
+        <div class="content-card">
+            <div class="p-3">
+
+                <form method="POST"
+                      action="{{ url_for('multimodal') }}"
+                      enctype="multipart/form-data"
+                      id="multimodalForm">
+
+                    <!-- TEXT INPUT -->
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            <i class="bi bi-chat-left-text me-2"></i>
+                            Text Input
+                        </label>
+
+                        <textarea
+                            name="text"
+                            rows="5"
+                            class="form-control"
+                            placeholder="Describe how you feel...">{{ request.form.get('text', '') }}</textarea>
+
+                    </div>
+
+                    <!-- SPEECH CHECKBOX -->
+                    <div class="form-check mb-3">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            name="include_speech"
+                            id="speech"
+                            value="on"
+                            {% if request.form.get('include_speech') %}checked{% endif %}>
+
+                        <label class="form-check-label" for="speech">
+                            Include Speech Analysis
+                        </label>
+
+                    </div>
+
+                    <!-- SPEECH RECORDING SECTION -->
+                    <div id="speechUpload"
+                         class="content-card p-3 mb-4"
+                         style="display: none;">
+
+                        <h5 class="mb-3">
+                            <i class="bi bi-mic-fill me-2"></i>
+                            Record or Upload Audio
+                        </h5>
+
+                        <p class="text-muted small">
+                            Record your voice using your microphone
+                            or upload an existing audio file.
+                        </p>
+
+                        <!-- RECORDING DURATION -->
+                        <input
+                            type="hidden"
+                            name="duration"
+                            id="durationInput"
+                            value="5.0">
+
+                        <!-- ACTUAL AUDIO FILE SENT TO FLASK -->
+                        <input
+                            type="file"
+                            id="audioFile"
+                            name="audio"
+                            accept="audio/*"
+                            class="d-none">
+
+                        <!-- RECORDER -->
+                        <div class="recorder-box mb-4 text-center">
+
+                            <i class="bi bi-mic-fill display-4 text-primary mb-3 d-block"></i>
+
+                            <p id="recorderStatus">
+                                Click Record or Upload Audio
+                            </p>
+
+                            <div class="d-flex gap-2 justify-content-center">
+
+                                <button
+                                    type="button"
+                                    class="btn btn-primary"
+                                    id="recordBtn">
+
+                                    <i class="bi bi-record-circle me-2"></i>
+                                    Record
+
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-danger"
+                                    id="stopBtn"
+                                    disabled>
+
+                                    <i class="bi bi-stop-fill me-2"></i>
+                                    Stop
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <!-- UPLOAD AUDIO -->
+                        <div class="mb-3">
+
+                            <label for="audioUpload" class="form-label">
+                                Upload Audio File
+                            </label>
+
+                            <input
+                                type="file"
+                                id="audioUpload"
+                                class="form-control"
+                                accept="audio/*">
+
+                            <small class="text-muted">
+                                Select an existing audio recording.
+                            </small>
+
+                        </div>
+
+                        <!-- SELECTED AUDIO -->
+                        <p id="selectedAudioName"
+                           class="small text-muted mb-2"></p>
+
+                    </div>
+
+                    <!-- BEHAVIOR CHECKBOX -->
+                    <div class="form-check mb-4">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            name="include_behavior"
+                            id="behavior"
+                            value="on"
+                            {% if request.method == 'GET' or request.form.get('include_behavior') %}checked{% endif %}>
+
+                        <label class="form-check-label" for="behavior">
+                            Include Behavior Analysis
+                        </label>
+
+                    </div>
+
+                    <!-- SUBMIT BUTTON -->
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        id="multimodalSubmit">
+
+                        <i class="bi bi-cpu me-2"></i>
+                        Run AI Prediction
+
+                    </button>
+
+                </form>
+
+                <!-- ====================================== -->
+                <!-- ANALYSIS RESULTS -->
+                <!-- ====================================== -->
+
+                {% if result %}
+
+                <div class="result-panel mt-4">
+
+                    <h5 class="mb-3">
+                        <i class="bi bi-clipboard2-pulse me-2"></i>
+                        Final Multi-Modal Prediction
+                    </h5>
+
+                    <!-- FINAL EMOTION -->
+                    <div class="text-center mb-3">
+
+                        <div class="result-emotion"
+                             style="color: {{ result.color }};">
+
+                            {{ result.fused.final_emotion|capitalize_emotion }}
+
+                        </div>
+
+                        <p class="mb-2">
+                            Confidence:
+                            <strong>
+                                {{ result.fused.final_confidence|pct }}
+                            </strong>
+                        </p>
+
+                        <span class="badge bg-{{ result.risk_class }}">
+                            {{ result.fused.risk_level }}
+                        </span>
+
+                    </div>
+
+                    <hr>
+
+                    <!-- RECOMMENDATION -->
+                    {% if result.fused.recommendation %}
+
+                    <div class="alert alert-info mt-3">
+
+                        <h6>
+                            <i class="bi bi-lightbulb me-2"></i>
+                            AI Recommendation
+                        </h6>
+
+                        {{ result.fused.recommendation }}
+
+                    </div>
+
+                    {% endif %}
+
+                    <!-- TEXT RESULT -->
+                    <div class="mb-3">
+
+                        <h6>
+                            <i class="bi bi-chat-left-text me-2"></i>
+                            Text Analysis
+                        </h6>
+
+                        {% if result.text %}
+
+                        <span class="emotion-badge"
+                              style="background: {{ get_emotion_color(result.text.emotion) }};">
+
+                            {{ result.text.emotion|capitalize_emotion }}
+
+                        </span>
+
+                        <span class="badge bg-info">
+                            {{ result.text.confidence|default(0)|pct }}
+                        </span>
+
+                        {% else %}
+
+                        <span class="badge bg-secondary">
+                            Not Included
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+                    <hr>
+
+                    <!-- SPEECH RESULT -->
+                    <div class="mb-3">
+
+                        <h6>
+                            <i class="bi bi-soundwave me-2"></i>
+                            Speech Analysis
+                        </h6>
+
+                        {% if result.speech %}
+
+                        <p class="mb-2">
+                            Voice Emotion:
+                            <strong>
+                                {{ result.speech.voice_emotion|default(result.speech.emotion)|capitalize_emotion }}
+                            </strong>
+                        </p>
+
+                        <p class="mb-2">
+                            Voice Confidence:
+                            <strong>
+                                {{ result.speech.voice_confidence|default(result.speech.confidence, true)|pct }}
+                            </strong>
+                        </p>
+
+                        <p class="mb-2">
+                            Text Emotion from Speech:
+                            <strong>
+                                {{ result.speech.text_emotion|default('Unavailable')|capitalize_emotion }}
+                            </strong>
+                        </p>
+
+                        {% if result.speech.transcription %}
+
+                        <div class="p-3 rounded bg-light mb-2">
+
+                            <strong>Transcription:</strong>
+
+                            <p class="mb-0">
+                                {{ result.speech.transcription }}
+                            </p>
+
+                        </div>
+
+                        {% endif %}
+
+                        {% if result.speech.combined_interpretation %}
+
+                        <div class="alert alert-light border">
+                            {{ result.speech.combined_interpretation }}
+                        </div>
+
+                        {% endif %}
+
+                        {% if result.speech.error %}
+
+                        <div class="alert alert-warning">
+                            {{ result.speech.error }}
+                        </div>
+
+                        {% endif %}
+
+                        {% else %}
+
+                        <span class="badge bg-secondary">
+
+                            {% if request.form.get('include_speech') %}
+                                Unavailable
+                            {% else %}
+                                Not Included
+                            {% endif %}
+
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+                    <hr>
+
+                    <!-- BEHAVIOR RESULT -->
+                    <div class="mb-3">
+
+                        <h6>
+                            <i class="bi bi-activity me-2"></i>
+                            Behavior Analysis
+                        </h6>
+
+                        {% if result.behavior %}
+
+                        <p class="mb-1">
+                            Emotion Tendency:
+                            <strong>
+                                {{ result.behavior.emotion_tendency|default(result.behavior.emotion, true)|capitalize_emotion }}
+                            </strong>
+                        </p>
+
+                        <p class="mb-0">
+                            Risk Level:
+                            <strong>
+                                {{ result.behavior.risk_level|default('Not Assessed') }}
+                            </strong>
+                        </p>
+
+                        {% else %}
+
+                        <span class="badge bg-secondary">
+                            Not Assessed
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ====================================== -->
+    <!-- RIGHT SIDE: PREDICTION HISTORY -->
+    <!-- ====================================== -->
+
+    <div class="col-lg-5">
+
+        <div class="content-card">
+
+            <div class="card-header mb-3">
+
+                <h5>
+                    <i class="bi bi-clock-history me-2"></i>
+                    Prediction History
+                </h5>
+
+            </div>
+
+            {% if history %}
+
+            <div class="table-responsive">
+
+                <table class="table table-striped table-sm align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Emotion</th>
+                            <th>Confidence</th>
+                            <th>Risk</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for p in history %}
+
+                        <tr>
+
+                            <td>
+                                <span class="emotion-badge">
+                                    {{ p.final_emotion|capitalize_emotion }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ p.confidence_score|pct }}
+                            </td>
+
+                            <td>
+                                <span class="badge bg-secondary">
+                                    {{ p.risk_level }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ p.created_at|datetime_fmt }}
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="text-center py-4">
+
+                <i class="bi bi-clock-history display-5 text-muted"></i>
+
+                <p class="text-muted mt-3">
+                    No Multi-Modal Predictions Available.
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // ==================================================
+    // ELEMENTS
+    // ==================================================
+
+    const speechCheckbox =
+        document.getElementById("speech");
+
+    const speechSection =
+        document.getElementById("speechUpload");
+
+    const uploadInput =
+        document.getElementById("audioUpload");
+
+    const audioFileInput =
+        document.getElementById("audioFile");
+
+    const selectedAudioName =
+        document.getElementById("selectedAudioName");
+
+    const durationInput =
+        document.getElementById("durationInput");
+
+    const multimodalForm =
+        document.getElementById("multimodalForm");
+
+    const recordBtn =
+        document.getElementById("recordBtn");
+
+    const recorderStatus =
+        document.getElementById("recorderStatus");
+
+
+    // ==================================================
+    // SHOW OR HIDE SPEECH SECTION
+    // ==================================================
+
+    function toggleSpeechSection() {
+
+        if (speechCheckbox.checked) {
+
+            speechSection.style.display = "block";
+
+        } else {
+
+            speechSection.style.display = "none";
+
+            audioFileInput.value = "";
+            uploadInput.value = "";
+
+            selectedAudioName.textContent = "";
+
+        }
+
+    }
+
+    speechCheckbox.addEventListener(
+        "change",
+        toggleSpeechSection
+    );
+
+    toggleSpeechSection();
+
+
+    // ==================================================
+    // INITIALIZE EXISTING MHMS SPEECH RECORDER
+    // ==================================================
+
+    if (
+        window.MHMS &&
+        typeof window.MHMS.initSpeechRecorder === "function"
+    ) {
+
+        window.MHMS.initSpeechRecorder({
+
+            recordBtnId: "recordBtn",
+            stopBtnId: "stopBtn",
+            statusId: "recorderStatus",
+            durationId: "durationInput",
+            fileInputId: "audioFile"
+
+        });
+
+    } else {
+
+        console.error(
+            "MHMS speech recorder was not loaded."
+        );
+
+    }
+
+
+    // ==================================================
+    // UPLOAD AUDIO
+    // ==================================================
+
+    uploadInput.addEventListener(
+        "change",
+        function () {
+
+            if (this.files && this.files.length > 0) {
+
+                const selectedFile = this.files[0];
+
+                const dataTransfer = new DataTransfer();
+
+                dataTransfer.items.add(selectedFile);
+
+                audioFileInput.files = dataTransfer.files;
+
+                durationInput.value = "5.0";
+
+                selectedAudioName.textContent =
+                    "Selected file: " + selectedFile.name;
+
+                if (recorderStatus) {
+                    recorderStatus.textContent =
+                        "Audio file selected. Ready to analyze.";
+                }
+
+            } else {
+
+                audioFileInput.value = "";
+
+                selectedAudioName.textContent = "";
+
+            }
+
+        }
+    );
+
+
+    // ==================================================
+    // RECORD AUDIO
+    // ==================================================
+
+    if (recordBtn) {
+
+        recordBtn.addEventListener(
+            "click",
+            function () {
+
+                // Clear previous upload/recording
+                audioFileInput.value = "";
+                uploadInput.value = "";
+
+                selectedAudioName.textContent = "";
+
+            }
+        );
+
+    }
+
+
+    // ==================================================
+    // FORM VALIDATION
+    // ==================================================
+
+    multimodalForm.addEventListener(
+        "submit",
+        function (event) {
+
+            if (
+                speechCheckbox.checked &&
+                (
+                    !audioFileInput.files ||
+                    audioFileInput.files.length === 0
+                )
+            ) {
+
+                event.preventDefault();
+
+                alert(
+                    "Please record your voice or upload an audio file first."
+                );
+
+                return false;
+
+            }
+
+        }
+    );
+
+});
+
+</script>
+
+{% endblock %}

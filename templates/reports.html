@@ -1,0 +1,459 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Reports
+{% endblock %}
+
+{% block breadcrumb %}
+Reports
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- PAGE HEADER -->
+    <div class="mb-4">
+        <h2 class="fw-bold">
+            <i class="bi bi-file-earmark-bar-graph me-2"></i>
+            Reports
+        </h2>
+
+        {% if role in ('admin', 'teacher') %}
+            <p class="text-muted mb-0">
+                Generate and download student mental health reports.
+            </p>
+        {% else %}
+            <p class="text-muted mb-0">
+                View your assessment history and download your report.
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- ADMIN / TEACHER REPORTS -->
+    {% if role in ('admin', 'teacher') %}
+
+        <!-- HIGH RISK STUDENTS -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>
+                    High Risk Students
+                </h5>
+            </div>
+
+            <div class="card-body">
+
+                {% if high_risk %}
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Emotion</th>
+                                    <th>Risk Level</th>
+                                    <th>Date</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for s in high_risk %}
+                                <tr>
+
+                                    <!-- NAME -->
+                                    <td>
+                                        <strong>
+                                            {{ s.full_name or 'Unknown' }}
+                                        </strong>
+                                    </td>
+
+                                    <!-- EMAIL -->
+                                    <td>{{ s.email }}</td>
+
+                                    <!-- EMOTION -->
+                                    <td>
+                                        {% set emotion = (s.final_emotion or 'Unknown')|lower %}
+
+                                        {% if emotion == 'anxiety' %}
+                                            <span class="badge bg-danger">Anxiety</span>
+
+                                        {% elif emotion == 'stress' %}
+                                            <span class="badge bg-warning text-dark">Stress</span>
+
+                                        {% elif emotion == 'sad' %}
+                                            <span class="badge bg-primary">Sad</span>
+
+                                        {% elif emotion == 'happy' %}
+                                            <span class="badge bg-success">Happy</span>
+
+                                        {% elif emotion == 'neutral' %}
+                                            <span class="badge bg-secondary">Neutral</span>
+
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                {{ s.final_emotion or 'Unknown' }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- RISK -->
+                                    <td>
+                                        {% if s.risk_level == 'High Risk' %}
+                                            <span class="badge bg-danger">High Risk</span>
+
+                                        {% elif s.risk_level == 'Medium Risk' %}
+                                            <span class="badge bg-warning text-dark">Medium Risk</span>
+
+                                        {% else %}
+                                            <span class="badge bg-success">
+                                                {{ s.risk_level or 'Unknown' }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- DATE -->
+                                    <td>{{ s.created_at|datetime_fmt }}</td>
+
+                                    <!-- ACTION -->
+                                    <td>
+                                        <a
+                                            href="{{ url_for('download_report', student_id=s.id) }}"
+                                            class="btn btn-sm btn-outline-primary"
+                                        >
+                                            <i class="bi bi-file-earmark-pdf me-1"></i>
+                                            PDF
+                                        </a>
+                                    </td>
+
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                {% else %}
+
+                    <div class="text-center p-4">
+                        <i class="bi bi-check-circle-fill text-success display-6"></i>
+                        <p class="text-muted mt-3 mb-0">
+                            No High Risk Students Found.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- ALL STUDENTS -->
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-people-fill me-2"></i>
+                    All Students
+                </h5>
+            </div>
+
+            <div class="card-body">
+
+                {% if students %}
+
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Department</th>
+                                    <th>Year</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for s in students %}
+                                <tr>
+
+                                    <!-- NAME -->
+                                    <td>
+                                        <a
+                                            href="{{ url_for('student_detail', student_id=s.id) }}"
+                                            class="text-decoration-none fw-semibold"
+                                        >
+                                            {{ s.full_name or 'Unknown' }}
+                                        </a>
+                                    </td>
+
+                                    <!-- EMAIL -->
+                                    <td>{{ s.email }}</td>
+
+                                    <!-- DEPARTMENT -->
+                                    <td>{{ s.department or '-' }}</td>
+
+                                    <!-- YEAR -->
+                                    <td>{{ s.year or '-' }}</td>
+
+                                    <!-- ACTION -->
+                                    <td>
+
+                                        <a
+                                            href="{{ url_for('student_detail', student_id=s.id) }}"
+                                            class="btn btn-sm btn-outline-primary me-1"
+                                        >
+                                            <i class="bi bi-eye me-1"></i>
+                                            View
+                                        </a>
+
+                                        <a
+                                            href="{{ url_for('download_report', student_id=s.id) }}"
+                                            class="btn btn-sm btn-primary"
+                                        >
+                                            <i class="bi bi-download me-1"></i>
+                                            PDF
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                {% else %}
+
+                    <div class="p-3">
+                        <p class="text-muted mb-0">
+                            No students found.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+
+    <!-- STUDENT REPORTS -->
+    {% else %}
+
+        <!-- STATISTICS -->
+        <div class="row g-4 mb-4">
+
+            <div class="col-md-4">
+                <div class="stat-card text-center">
+                    <div class="stat-value">
+                        {{ stats.total_sessions }}
+                    </div>
+                    <div class="stat-label">
+                        Total Sessions
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card text-center">
+                    <div class="stat-value">
+                        {{ stats.dominant_emotion.emotion }}
+                    </div>
+                    <div class="stat-label">
+                        Dominant Emotion
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card text-center">
+                    <div class="stat-value">
+                        {{ stats.risk_incidents }}
+                    </div>
+                    <div class="stat-label">
+                        Risk Incidents
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- DOWNLOAD MY REPORT -->
+        {% if student %}
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body d-flex justify-content-between align-items-center">
+
+                    <div>
+                        <h5 class="mb-1">
+                            <i class="bi bi-file-earmark-pdf me-2"></i>
+                            My Mental Health Report
+                        </h5>
+
+                        <p class="text-muted mb-0">
+                            Download your complete analysis report.
+                        </p>
+                    </div>
+
+                    <a
+                        href="{{ url_for('download_report', student_id=student.id) }}"
+                        class="btn btn-primary"
+                    >
+                        <i class="bi bi-download me-2"></i>
+                        Download My Report
+                    </a>
+
+                </div>
+            </div>
+
+        {% endif %}
+
+        <!-- ANALYSIS HISTORY -->
+        <div class="card shadow-sm">
+
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-clock-history me-2"></i>
+                    Analysis History
+                </h5>
+            </div>
+
+            <div class="card-body p-0">
+
+                {% if predictions %}
+
+                    <div class="table-responsive">
+
+                        <table class="table table-striped table-hover table-sm align-middle mb-0">
+
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Emotion</th>
+                                    <th>Confidence</th>
+                                    <th>Risk</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for p in predictions %}
+                                <tr>
+
+                                    <!-- TYPE -->
+                                    <td>
+                                        {% if p.prediction_type %}
+                                            {{ p.prediction_type|capitalize_emotion }}
+                                        {% else %}
+                                            Unknown
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- EMOTION -->
+                                    <td>
+
+                                        {% set emotion = (p.final_emotion or 'Unknown')|lower %}
+
+                                        {% if emotion == 'anxiety' %}
+                                            <span class="badge bg-danger">Anxiety</span>
+
+                                        {% elif emotion == 'stress' %}
+                                            <span class="badge bg-warning text-dark">Stress</span>
+
+                                        {% elif emotion == 'sad' %}
+                                            <span class="badge bg-primary">Sad</span>
+
+                                        {% elif emotion == 'happy' %}
+                                            <span class="badge bg-success">Happy</span>
+
+                                        {% elif emotion == 'neutral' %}
+                                            <span class="badge bg-secondary">Neutral</span>
+
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                {{ p.final_emotion or 'Unknown' }}
+                                            </span>
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- CONFIDENCE -->
+                                    <td>
+                                        {{ p.confidence_score|pct }}
+                                    </td>
+
+                                    <!-- RISK -->
+                                    <td>
+
+                                        {% if p.risk_level == 'High Risk' %}
+                                            <span class="badge bg-danger">High Risk</span>
+
+                                        {% elif p.risk_level == 'Medium Risk' %}
+                                            <span class="badge bg-warning text-dark">Medium Risk</span>
+
+                                        {% elif p.risk_level == 'Low Risk' %}
+                                            <span class="badge bg-success">Low Risk</span>
+
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                {{ p.risk_level or 'Unknown' }}
+                                            </span>
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- DATE -->
+                                    <td>
+                                        {{ p.created_at|datetime_fmt }}
+                                    </td>
+
+                                </tr>
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="card-body text-center">
+
+                        <i class="bi bi-file-earmark-text display-5 text-muted"></i>
+
+                        <h5 class="mt-3">
+                            No Reports Available
+                        </h5>
+
+                        <p class="text-muted">
+                            Complete a Text, Speech, Behavior or
+                            Multi-Modal Analysis to generate reports.
+                        </p>
+
+                        <a
+                            href="{{ url_for('text_analysis') }}"
+                            class="btn btn-primary"
+                        >
+                            <i class="bi bi-play-circle me-1"></i>
+                            Start Analysis
+                        </a>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,449 @@
+
+{% extends "base.html" %}
+
+{% block title %}Speech Emotion Analysis{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Speech Analysis</li>
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">
+    <i class="bi bi-mic-fill me-2"></i>
+    Speech Emotion Analysis
+</h1>
+
+<p class="page-subtitle">
+    Record or upload your voice to analyze spoken words and vocal characteristics.
+</p>
+
+<div class="row g-4">
+
+    <!-- LEFT SIDE: AUDIO INPUT AND RESULTS -->
+    <div class="col-lg-7">
+
+        <div class="content-card">
+
+            <h5 class="mb-3">Record or Upload Audio</h5>
+
+            <form method="POST"
+                  action="{{ url_for('speech_analysis') }}"
+                  enctype="multipart/form-data"
+                  id="speechForm">
+
+                <input type="hidden"
+                       name="duration"
+                       id="durationInput"
+                       value="5.0">
+
+                <!-- Audio file used by recorder and upload -->
+                <input type="file"
+                       id="audioFile"
+                       name="audio"
+                       accept="audio/*"
+                       class="d-none">
+
+                <!-- Recorder -->
+                <div class="recorder-box mb-4 text-center">
+
+                    <i class="bi bi-mic-fill display-4 text-primary mb-3 d-block"></i>
+
+                    <p id="recorderStatus">
+                        Click Record or Upload Audio
+                    </p>
+
+                    <div class="d-flex gap-2 justify-content-center">
+
+                        <button type="button"
+                                class="btn btn-primary"
+                                id="recordBtn">
+                            <i class="bi bi-record-circle me-2"></i>
+                            Record
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-outline-danger"
+                                id="stopBtn"
+                                disabled>
+                            <i class="bi bi-stop-fill me-2"></i>
+                            Stop
+                        </button>
+
+                    </div>
+                </div>
+
+                <!-- Upload -->
+                <div class="mb-3">
+
+                    <label for="audioUpload" class="form-label">
+                        Upload Audio File
+                    </label>
+
+                    <input type="file"
+                           id="audioUpload"
+                           class="form-control"
+                           accept="audio/*">
+
+                    <small class="text-muted">
+                        Supported formats depend on your browser and installed audio tools.
+                    </small>
+
+                </div>
+
+                <!-- Selected file name -->
+                <p id="selectedAudioName"
+                   class="small text-muted mb-3"></p>
+
+                <button type="submit"
+                        class="btn btn-primary"
+                        id="analyzeSpeechBtn">
+                    <i class="bi bi-cpu me-2"></i>
+                    Analyze Speech
+                </button>
+
+            </form>
+
+            <!-- ANALYSIS RESULTS -->
+            {% if result %}
+
+            <div class="result-panel mt-4" id="analysis-results">
+
+                <h5 class="mb-3">
+                    <i class="bi bi-clipboard2-pulse me-2"></i>
+                    Analysis Results
+                </h5>
+
+                {% if result.error %}
+                <div class="alert alert-warning">
+                    <strong>Analysis notice:</strong>
+                    {{ result.error }}
+                </div>
+                {% endif %}
+
+                <!-- Transcription -->
+                <div class="mb-4">
+
+                    <h6>
+                        <i class="bi bi-chat-left-text me-2"></i>
+                        Speech Transcription
+                    </h6>
+
+                    {% if result.transcription %}
+
+                    <div class="p-3 rounded bg-light">
+                        {{ result.transcription }}
+                    </div>
+
+                    {% else %}
+
+                    <p class="text-muted">
+                        Speech transcription is unavailable.
+                    </p>
+
+                    {% if result.transcription_error %}
+                    <small class="text-danger">
+                        {{ result.transcription_error }}
+                    </small>
+                    {% endif %}
+
+                    {% endif %}
+
+                </div>
+
+                <hr>
+
+                <!-- Emotion from spoken words -->
+                <div class="mb-4">
+
+                    <h6>
+                        <i class="bi bi-chat-dots me-2"></i>
+                        Emotion from Spoken Words
+                    </h6>
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <strong>
+                            {{ result.text_emotion|default('Unavailable')|capitalize_emotion }}
+                        </strong>
+
+                        <span class="badge bg-info">
+                            {{ result.text_confidence|default(0)|pct }}
+                        </span>
+
+                    </div>
+
+                    <small class="text-muted">
+                        Based on the meaning of the transcribed sentence.
+                    </small>
+
+                    <p class="mt-2 mb-0">
+                        Risk Level:
+                        <strong>
+                            {{ result.text_risk_level|default('Not Assessed') }}
+                        </strong>
+                    </p>
+
+                </div>
+
+                <hr>
+
+                <!-- Emotion from voice -->
+                <div class="mb-4">
+
+                    <h6>
+                        <i class="bi bi-soundwave me-2"></i>
+                        Emotion from Voice
+                    </h6>
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <strong>
+                            {{ result.voice_emotion|default(result.emotion)|capitalize_emotion }}
+                        </strong>
+
+                        <span class="badge bg-primary">
+                            {{ result.voice_confidence|default(result.confidence)|pct }}
+                        </span>
+
+                    </div>
+
+                    <small class="text-muted">
+                        Based on vocal characteristics such as pitch, energy and tone.
+                    </small>
+
+                </div>
+
+                <hr>
+
+                <!-- Combined interpretation -->
+                <div class="mb-4">
+
+                    <h6>
+                        <i class="bi bi-diagram-3 me-2"></i>
+                        Combined Interpretation
+                    </h6>
+
+                    <div class="alert alert-light border mb-0">
+                        {{ result.combined_interpretation|default('Combined interpretation is unavailable.') }}
+                    </div>
+
+                </div>
+
+                <!-- Recommendations -->
+                {% if result.recommendations %}
+
+                <div class="mb-3">
+
+                    <h6>
+                        <i class="bi bi-lightbulb me-2"></i>
+                        Recommendations
+                    </h6>
+
+                    <ul class="mb-0">
+
+                        {% for recommendation in result.recommendations %}
+                        <li class="mb-2">
+                            {{ recommendation }}
+                        </li>
+                        {% endfor %}
+
+                    </ul>
+
+                </div>
+
+                {% endif %}
+
+                {% if result.duration %}
+                <p class="small text-muted mt-3 mb-0">
+                    <i class="bi bi-clock me-1"></i>
+                    Duration: {{ result.duration|round(1) }} seconds
+                </p>
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT SIDE: SPEECH HISTORY -->
+    <div class="col-lg-5" id="speech-history">
+
+        <div class="content-card">
+
+            <div class="card-header mb-3">
+
+                <h5>
+                    <i class="bi bi-clock-history me-2"></i>
+                    Speech History
+                </h5>
+
+            </div>
+
+            {% if history %}
+
+            <div class="table-responsive">
+
+                <table class="table table-striped table-sm align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Emotion</th>
+                            <th>Confidence</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for s in history %}
+
+                        <tr>
+                            <td>
+                                <span class="emotion-badge">
+                                    {{ s.final_emotion|capitalize_emotion }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ s.confidence_score|pct }}
+                            </td>
+
+                            <td>
+                                {{ s.created_at|datetime_fmt }}
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="text-center py-4">
+
+                <i class="bi bi-mic-mute display-5 text-muted"></i>
+
+                <p class="text-muted mt-3">
+                    No speech history available.
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Initialize speech recorder
+    if (typeof MHMS !== "undefined" &&
+        typeof MHMS.initSpeechRecorder === "function") {
+
+        MHMS.initSpeechRecorder({
+            formId: "speechForm"
+        });
+
+    } else {
+
+        console.error("MHMS speech recorder function was not found.");
+
+    }
+
+    // Upload selection
+    const uploadInput = document.getElementById("audioUpload");
+    const audioFileInput = document.getElementById("audioFile");
+    const selectedAudioName = document.getElementById("selectedAudioName");
+
+    if (uploadInput && audioFileInput) {
+
+        uploadInput.addEventListener("change", function () {
+
+            if (this.files && this.files.length > 0) {
+
+                const selectedFile = this.files[0];
+
+                // Copy selected file into the actual form input
+                const dataTransfer = new DataTransfer();
+
+                dataTransfer.items.add(selectedFile);
+
+                audioFileInput.files = dataTransfer.files;
+
+                selectedAudioName.textContent =
+                    "Selected file: " + selectedFile.name;
+
+            } else {
+
+                audioFileInput.value = "";
+                selectedAudioName.textContent = "";
+
+            }
+
+        });
+
+    }
+
+    // Prevent empty audio submission
+    const speechForm = document.getElementById("speechForm");
+
+    if (speechForm) {
+
+        speechForm.addEventListener("submit", function (event) {
+
+            if (!audioFileInput.files ||
+                audioFileInput.files.length === 0) {
+
+                event.preventDefault();
+
+                alert("Please record or upload an audio file first.");
+
+            }
+
+        });
+
+    }
+
+    // Automatically scroll to Speech History after analysis
+    {% if result %}
+
+    const historySection = document.getElementById("speech-history");
+
+    if (historySection) {
+
+        setTimeout(function () {
+
+            historySection.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        }, 500);
+
+    }
+
+    {% endif %}
+
+});
+
+</script>
+
+{% endblock %}

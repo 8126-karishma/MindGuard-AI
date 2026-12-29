@@ -1,0 +1,162 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Login
+{% endblock %}
+
+{% block public_content %}
+
+<div class="public-page">
+
+    <div class="public-card">
+
+        <div class="text-center mb-4">
+
+            <div class="brand-icon mx-auto mb-3">
+                <i class="bi bi-heart-pulse-fill text-white"></i>
+            </div>
+
+            <h2 class="fw-bold">
+                Welcome Back
+            </h2>
+
+            <p class="text-muted">
+                Sign in to MindGuard
+            </p>
+
+        </div>
+
+        <form
+            method="POST"
+            action="{{ url_for('login') }}"
+            autocomplete="off"
+        >
+
+            <!-- Email Address -->
+            <div class="mb-3">
+
+                <label for="login_email" class="form-label">
+                    Email Address
+                </label>
+
+                <input
+                    type="email"
+                    id="login_email"
+                    class="form-control"
+                    name="email"
+                    placeholder="Enter your email"
+                    value="{{ form_data.get('email','') if form_data else '' }}"
+                    autocomplete="off"
+                    required
+                    autofocus
+                >
+
+            </div>
+
+            <!-- Password -->
+            <div class="mb-3">
+
+                <label for="login_password" class="form-label">
+                    Password
+                </label>
+
+                <input
+                    type="password"
+                    id="login_password"
+                    class="form-control"
+                    name="password"
+                    placeholder="Enter password"
+                    autocomplete="current-password"
+                    required
+                >
+
+
+            </div>
+
+            <!-- Email Verification -->
+            <div class="mb-3">
+
+                <label class="form-label d-block">
+                    Receive verification through
+                </label>
+
+                <div class="form-check">
+
+                    <input
+                        class="form-check-input"
+                        type="radio"
+                        name="otp_method"
+                        value="email"
+                        id="otpEmail"
+                        checked
+                    >
+
+                    <label
+                        class="form-check-label"
+                        for="otpEmail"
+                    >
+                        <i class="bi bi-envelope me-1"></i>
+                        Email Link
+                    </label>
+
+                </div>
+
+                <small class="text-muted d-block mt-2">
+                    You'll receive a verification link in your email.
+                </small>
+
+            </div>
+
+            <!-- Remember Me -->
+            <div class="form-check mb-3">
+
+                <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="remember"
+                    id="remember"
+                    {% if form_data and form_data.get('remember') %}
+                    checked
+                    {% endif %}
+                >
+
+                <label
+                    class="form-check-label"
+                    for="remember"
+                >
+                    Remember Me
+                </label>
+
+            </div>
+
+            <!-- Login Button -->
+            <button
+                type="submit"
+                class="btn btn-primary w-100"
+            >
+                <i class="bi bi-box-arrow-in-right me-2"></i>
+                Continue Login
+            </button>
+
+        </form>
+
+        <hr>
+
+        <!-- Registration Link -->
+        <p class="text-center mb-0">
+            Don't have an account?
+
+            <a
+                href="{{ url_for('register') }}"
+                class="text-primary text-decoration-underline"
+            >
+                Register Here
+            </a>
+        </p>
+
+    </div>
+
+</div>
+
+{% endblock %}

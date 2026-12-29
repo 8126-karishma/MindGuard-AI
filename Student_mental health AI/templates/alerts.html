@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Alerts{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Alerts</li>
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">
+    Alerts
+</h1>
+
+<p class="page-subtitle">
+
+{% if role in ('admin','teacher') %}
+Monitor student mental health alerts.
+{% else %}
+Your recent alerts.
+{% endif %}
+
+</p>
+
+<div class="content-card">
+
+    <div class="card-header">
+
+        <h5>
+
+            <i class="bi bi-bell-fill me-2"></i>
+
+            Alert History
+
+        </h5>
+
+    </div>
+
+    {% if alerts %}
+
+    <div class="table-responsive">
+
+        <table class="table table-striped">
+
+            <thead>
+
+                <tr>
+
+                    {% if role in ('admin','teacher') %}
+                    <th>Student</th>
+                    {% endif %}
+
+                    <th>Message</th>
+
+                    <th>Severity</th>
+
+                    <th>Status</th>
+
+                    <th>Date</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+            {% for alert in alerts %}
+
+                <tr>
+
+                    {% if role in ('admin','teacher') %}
+
+                    <td>
+
+                        {{ alert.student_name or "-" }}
+
+                    </td>
+
+                    {% endif %}
+
+                    <td>
+
+                        {{ alert.message }}
+
+                    </td>
+
+                    <td>
+
+                        <span class="badge
+                        {% if alert.severity == 'high' %}
+                        bg-danger
+                        {% elif alert.severity == 'medium' %}
+                        bg-warning text-dark
+                        {% else %}
+                        bg-success
+                        {% endif %}">
+
+                        {{ alert.severity|capitalize }}
+
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        {% if alert.status == 'read' %}
+
+                        <span class="badge bg-success">
+
+                            Read
+
+                        </span>
+
+                        {% else %}
+
+                        <span class="badge bg-danger">
+
+                            Unread
+
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {{ alert.created_at|datetime_fmt }}
+
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="text-center py-5">
+
+        <i class="bi bi-bell-slash display-4 text-muted"></i>
+
+        <h5 class="mt-3">
+
+            No Alerts Available
+
+        </h5>
+
+        <p class="text-muted">
+
+            There are no alerts to display.
+
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

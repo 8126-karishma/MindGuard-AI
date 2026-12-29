@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Speech Emotion Analysis{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Speech Analysis</li>
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">
+    Speech Emotion Analysis
+</h1>
+
+<p class="page-subtitle">
+    Record or upload audio to analyze emotions.
+</p>
+
+<div class="row g-4">
+
+<div class="col-lg-7">
+
+<div class="content-card">
+
+<form method="POST"
+      action="{{ url_for('speech_analysis') }}"
+      enctype="multipart/form-data"
+      id="speechForm">
+
+<input type="hidden"
+       name="duration"
+       id="durationInput"
+       value="5.0">
+
+<input type="file"
+       id="audioFile"
+       name="audio"
+       accept="audio/*"
+       class="d-none">
+
+<div class="recorder-box mb-4">
+
+<i class="bi bi-mic-fill display-4 text-primary mb-3 d-block"></i>
+
+<p id="recorderStatus">
+
+Click Record or Upload Audio
+
+</p>
+
+<div class="d-flex gap-2 justify-content-center">
+
+<button
+type="button"
+class="btn btn-primary"
+id="recordBtn">
+
+<i class="bi bi-record-circle me-2"></i>
+
+Record
+
+</button>
+
+<button
+type="button"
+class="btn btn-outline-danger"
+id="stopBtn"
+disabled>
+
+<i class="bi bi-stop-fill me-2"></i>
+
+Stop
+
+</button>
+
+</div>
+
+</div>
+
+<div class="mb-3">
+
+<label class="form-label">
+
+Upload Audio File
+
+</label>
+
+<input
+type="file"
+class="form-control"
+accept="audio/*"
+onchange="document.getElementById('audioFile').files=this.files;">
+
+</div>
+
+<button
+type="submit"
+class="btn btn-primary">
+
+<i class="bi bi-cpu me-2"></i>
+
+Analyze Speech
+
+</button>
+
+</form>
+
+{% if result %}
+
+<div class="result-panel mt-4"
+style="border-color:{{ result.color }}">
+
+<div class="result-emotion"
+style="color:{{ result.color }}">
+
+{{ result.emotion|capitalize_emotion }}
+
+</div>
+
+<p>
+
+Confidence
+
+<strong>
+
+{{ result.confidence|pct }}
+
+</strong>
+
+</p>
+
+<div class="confidence-bar">
+
+<div class="confidence-fill"
+style="width:{{ (result.confidence*100)|int }}%;
+background:{{ result.color }}">
+
+</div>
+
+</div>
+
+{% if result.duration %}
+
+<p class="small mt-2">
+
+Duration :
+
+{{ result.duration|round(1) }} sec
+
+</p>
+
+{% endif %}
+
+</div>
+
+{% endif %}
+
+</div>
+
+</div>
+
+<div class="col-lg-5">
+
+<div class="content-card">
+
+<div class="card-header">
+
+<h5>
+
+Speech History
+
+</h5>
+
+</div>
+
+{% if history %}
+
+<div class="table-responsive">
+
+<table class="table table-striped table-sm">
+
+<thead>
+
+<tr>
+
+<th>Emotion</th>
+
+<th>Confidence</th>
+
+<th>Date</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for s in history %}
+
+<tr>
+
+<td>
+
+<span class="emotion-badge"
+style="background:{{ get_emotion_color(s.final_emotion) }}">
+
+{{ s.final_emotion|capitalize_emotion }}
+
+</span>
+
+</td>
+
+<td>
+
+{{ s.confidence_score|pct }}
+
+</td>
+
+<td>
+
+{{ s.created_at|datetime_fmt }}
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+{% else %}
+
+<div class="text-center py-4">
+
+<p class="text-muted">
+
+No speech history available.
+
+</p>
+
+</div>
+
+{% endif %}
+
+</div>
+
+</div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+document.addEventListener("DOMContentLoaded",function(){
+
+    MHMS.initSpeechRecorder({
+
+        formId:"speechForm"
+
+    });
+
+});
+
+</script>
+
+{% endblock %}
